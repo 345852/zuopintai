@@ -1,6 +1,14 @@
 // Existing portfolio content and destinations, preserved from the live site.
 const works = [
         {
+          code: "WORK_T2",
+          title: "行情监测 · 游戏榜单聚合",
+          category: "工具后台",
+          accent: "violet",
+          description: "聚合 Steam 与国内游戏榜单，提供跨榜游戏及类型词云、来源追溯，以及 X、Instagram、YouTube 和 Facebook 社交热度参考。",
+          url: "https://118.25.109.46/game-market-monitor/"
+        },
+        {
           code: "WORK_G3",
           title: "山寺 · 暂歇片刻",
           category: "游戏互动",
