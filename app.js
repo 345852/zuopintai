@@ -61,13 +61,32 @@ const toast = document.getElementById('toast');
 const clearSearch = document.getElementById('clearSearch');
 let currentFilter = '全部';
 let toastTimer = 0;
+const openedStorageKey = 'zuopintai-last-opened';
+function readLastOpened() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(openedStorageKey));
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    return Object.fromEntries(works.filter(w => Number.isSafeInteger(saved[w.code]) && saved[w.code] > 0).map(w => [w.code, saved[w.code]]));
+  } catch { return {}; }
+}
+let lastOpened = readLastOpened();
+function recordOpened(code) {
+  for (const [savedCode, time] of Object.entries(readLastOpened())) {
+    lastOpened[savedCode] = Math.max(lastOpened[savedCode] || 0, time);
+  }
+  // Keep consecutive opens ordered even when they happen in the same millisecond.
+  lastOpened[code] = Math.max(Date.now(), ...Object.values(lastOpened).map(time => time + 1));
+  try { localStorage.setItem(openedStorageKey, JSON.stringify(lastOpened)); } catch {}
+}
 
 document.getElementById('quickFilters').innerHTML = categories.map(c => `<button class="filter-tab" type="button" data-filter="${c.name}" aria-pressed="${c.name==='全部'}" aria-controls="worksGrid"><span>${c.label}</span><span class="filter-count">${works.filter(w=>c.name==='全部'||w.category===c.name).length}</span></button>`).join('');
 document.getElementById('collectionCount').textContent = `${works.length} 个作品 · ${new Set(works.map(w=>w.category)).size} 个类别`;
 
 function getFilteredWorks() {
   const keyword = searchInput.value.trim().toLowerCase();
-  return works.filter(w => (currentFilter==='全部'||w.category===currentFilter) && (!keyword||`${w.title} ${w.category} ${w.description} ${w.url}`.toLowerCase().includes(keyword)));
+  const visible = works.filter(w => (currentFilter==='全部'||w.category===currentFilter) && (!keyword||`${w.title} ${w.category} ${w.description} ${w.url}`.toLowerCase().includes(keyword)));
+  if (currentFilter === '全部') visible.sort((a,b) => (lastOpened[b.code] || 0) - (lastOpened[a.code] || 0));
+  return visible;
 }
 function renderWorks() {
   const visible = getFilteredWorks();
@@ -137,9 +156,28 @@ document.addEventListener('keydown', e=>{
   if(e.key==='/'&&!editing){e.preventDefault();searchInput.focus();}
   if(e.key==='Escape'&&document.activeElement===searchInput&&searchInput.value){searchInput.value='';renderWorks();}
 });
-grid.addEventListener('click',e=>{const b=e.target.closest('.copy-button');if(b)copyLink(b.dataset.url);});
+function trackWorkOpen(e) {
+  if (e.defaultPrevented || (e.type === 'click' ? e.button !== 0 : e.button !== 1)) return;
+  const link = e.target.closest('a[href]');
+  const card = link && link.closest('.work-card');
+  if (!card) return;
+  recordOpened(card.dataset.code);
+  // Let the browser follow the original link before replacing its DOM node.
+  setTimeout(() => {
+    const focused = document.activeElement === link;
+    const linkIndex = [...card.querySelectorAll('a[href]')].indexOf(link);
+    renderWorks();
+    if (focused) grid.querySelector(`[data-code="${card.dataset.code}"]`)?.querySelectorAll('a[href]')[linkIndex]?.focus({preventScroll:true});
+  }, 0);
+}
+grid.addEventListener('click',e=>{const b=e.target.closest('.copy-button');if(b)copyLink(b.dataset.url);else trackWorkOpen(e);});
+grid.addEventListener('auxclick',trackWorkOpen);
+window.addEventListener('storage',e=>{
+  if (e.key === openedStorageKey || e.key === null) { lastOpened = readLastOpened(); renderWorks(); }
+});
 document.getElementById('openVisible').addEventListener('click',()=>{
-  getFilteredWorks().forEach(w=>window.open(w.url,'_blank','noopener,noreferrer'));
+  getFilteredWorks().forEach(w=>{window.open(w.url,'_blank','noopener,noreferrer');recordOpened(w.code);});
+  renderWorks();
   showToast('已请求打开当前作品；若未全部打开，请允许浏览器弹出新标签页');
 });
 function setView(view) {
