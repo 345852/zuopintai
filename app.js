@@ -24,6 +24,7 @@ const categories = [
   {name:'AI探索', label:'AI 探索', icon:'spark'}
 ];
 const visuals = {
+  WORK_M3:{cover:'#fcfcfa',ink:'#35487d',color:'#aabde5',type:'resume'},
   WORK_T2:{cover:'#efebf6',ink:'#61449a',color:'#bba5d9',type:'gamepulse'},
   WORK_G3:{cover:'#bfc6af',ink:'#43523c',color:'#b7c49c',type:'temple'},
   WORK_M1:{cover:'#d9e5c9',ink:'#52643e',color:'#b6c99e',type:'recipe'},
@@ -39,6 +40,7 @@ function windowBar(label) {
 }
 // Local project screenshots where available; otherwise decorative interface studies.
 function artwork(type) {
+  if (type === 'resume') return '<img class="project-screenshot" src="./assets/resume-preview.jpg" alt="" width="1080" height="600" loading="lazy">';
   if (type === 'gamepulse') return '<img class="project-screenshot" src="./assets/game-market-preview.jpg" alt="" width="1440" height="1000" loading="lazy">';
   if (type === 'temple') return '<img class="project-screenshot" src="./assets/shansi-preview.png" alt="" width="1280" height="720" loading="lazy">';
   if (type === 'recipe') return '<div class="cover-caption">春日<br>食光<small>FRESH EVERY DAY</small></div><div class="mini-phone"><div class="mini-notch"></div><div class="mini-phone-title">今天，吃点新鲜的</div><div class="mini-sub">为每一餐添一点好心情</div><div class="mini-food"></div><div class="mini-lines"></div><div class="mini-pill">发现今日菜单</div></div><div class="mini-phone secondary"><div class="mini-notch"></div><div class="mini-phone-title">春日轻食</div><div class="mini-food small"></div><div class="mini-lines"></div><div class="mini-pill">加入我的菜单</div></div>';
@@ -105,7 +107,7 @@ function renderWorks() {
       <div class="work-body"><div class="work-meta"><span class="category-tag"><i aria-hidden="true"></i>${escapeHtml(w.category)}</span><span class="work-code">${escapeHtml(w.code)}</span></div>
         <h3 class="work-title"><a href="${escapeHtml(w.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(w.title)}</a></h3>
         <p class="work-description">${escapeHtml(w.description)}</p>
-        <div class="work-bottom"><a class="open-link" href="${escapeHtml(w.url)}" target="_blank" rel="noopener noreferrer" aria-label="打开${escapeHtml(w.title)}（新标签页）">查看作品 ${icon('arrow')}</a><button class="copy-button" type="button" data-url="${escapeHtml(w.url)}" aria-label="复制${escapeHtml(w.title)}链接" title="${escapeHtml(w.url)}">${icon('copy')}复制链接</button></div>
+        <div class="work-bottom"><a class="open-link" href="${escapeHtml(w.url)}" target="_blank" rel="noopener noreferrer" aria-label="打开${escapeHtml(w.title)}（新标签页）">${escapeHtml(w.action || '查看作品')} ${icon('arrow')}</a><button class="copy-button" type="button" data-url="${escapeHtml(w.url)}" aria-label="复制${escapeHtml(w.title)}链接" title="${escapeHtml(w.url)}">${icon('copy')}复制链接</button></div>
       </div></article>`;
   }).join('');
 }
@@ -159,19 +161,24 @@ document.addEventListener('keydown', e=>{
 function trackWorkOpen(e) {
   if (e.defaultPrevented || (e.type === 'click' ? e.button !== 0 : e.button !== 1)) return;
   const link = e.target.closest('a[href]');
-  const card = link && link.closest('.work-card');
-  if (!card) return;
-  recordOpened(card.dataset.code);
+  if (!link) return;
+  const card = link.closest('.work-card');
+  const code = card?.dataset.code || works.find(w => w.url === link.href)?.code;
+  if (!code) return;
+  recordOpened(code);
   // Let the browser follow the original link before replacing its DOM node.
   setTimeout(() => {
-    const focused = document.activeElement === link;
-    const linkIndex = [...card.querySelectorAll('a[href]')].indexOf(link);
+    const focused = card && document.activeElement === link;
+    const linkIndex = focused ? [...card.querySelectorAll('a[href]')].indexOf(link) : -1;
     renderWorks();
-    if (focused) grid.querySelector(`[data-code="${card.dataset.code}"]`)?.querySelectorAll('a[href]')[linkIndex]?.focus({preventScroll:true});
+    if (focused) grid.querySelector(`[data-code="${code}"]`)?.querySelectorAll('a[href]')[linkIndex]?.focus({preventScroll:true});
   }, 0);
 }
 grid.addEventListener('click',e=>{const b=e.target.closest('.copy-button');if(b)copyLink(b.dataset.url);else trackWorkOpen(e);});
 grid.addEventListener('auxclick',trackWorkOpen);
+const resumeNav = document.querySelector('.resume-nav');
+resumeNav?.addEventListener('click', trackWorkOpen);
+resumeNav?.addEventListener('auxclick', trackWorkOpen);
 window.addEventListener('storage',e=>{
   if (e.key === openedStorageKey || e.key === null) { lastOpened = readLastOpened(); renderWorks(); }
 });

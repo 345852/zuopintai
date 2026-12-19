@@ -1,6 +1,15 @@
 // Existing portfolio content and destinations, preserved from the live site.
 const works = [
         {
+          code: "WORK_M3",
+          title: "陈红 · 个人简历",
+          category: "应用体验",
+          accent: "blue",
+          description: "游戏与 AI 产品经理。滑动七张插画卡片，浏览工作经历、项目与技能，也可查看完整简历或打印精简版。",
+          action: "查看简历",
+          url: "https://118.25.109.46/personal-resume/"
+        },
+        {
           code: "WORK_T2",
           title: "行情监测 · 游戏榜单聚合",
           category: "工具后台",
